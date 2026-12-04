@@ -173,9 +173,9 @@
     }
 
     async function sendMessage(text) {
-        if (!connected || sending) return;
+        if (!connected || sending) return false;
         var prompt = text.trim();
-        if (!prompt) return;
+        if (!prompt) return false;
         sending = true;
         messageInput.value = '';
         appendMessage('user', prompt);
@@ -195,18 +195,22 @@
             pendingMessage.remove();
             appendMessage('assistant', result.data.reply);
             setChatMessage('', false);
+            return true;
         } catch (error) {
             conversation.pop();
             pendingMessage.remove();
             setChatMessage(error.name === 'AbortError'
                 ? 'That took too long. Check your connection and try again.'
                 : error.message || 'Lemon AI could not reply. Check the connection and try again.', true);
+            return false;
         } finally {
             sending = false;
             updateSendButton();
             messageInput.focus();
         }
     }
+
+    window.sendMessageToLemonAI = sendMessage;
 
     connectionForm.addEventListener('submit', function(event) {
         event.preventDefault();

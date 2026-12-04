@@ -242,11 +242,33 @@
         }
     }
 
+    var browserSyncKeys = [
+        'lemon_browser_bookmarks',
+        'lemon_browser_search_provider',
+        'lemon_browser_tab_groups'
+    ];
+
+    function shouldSyncAppDataKey(key) {
+        if (key.indexOf('lemon_browser_') !== 0) return true;
+        return localStorage.getItem('lemon_browser_sync_enabled') === 'true' && browserSyncKeys.includes(key);
+    }
+
+    function filterCloudAppData(data) {
+        var filtered = Object.assign({}, data);
+        Object.keys(filtered).forEach(function(key) {
+            if (key.indexOf('lemon_browser_') === 0 &&
+                !(localStorage.getItem('lemon_browser_sync_enabled') === 'true' && browserSyncKeys.includes(key))) {
+                delete filtered[key];
+            }
+        });
+        return filtered;
+    }
+
     function getLocalAppData() {
         var data = {};
         for (var index = 0; index < localStorage.length; index += 1) {
             var key = localStorage.key(index);
-            if (key && key.indexOf('lemon_') === 0 && key !== configKey) {
+            if (key && key.indexOf('lemon_') === 0 && key !== configKey && shouldSyncAppDataKey(key)) {
                 data[key] = localStorage.getItem(key);
             }
         }
@@ -417,9 +439,10 @@
                 .maybeSingle();
             if (query.error) throw query.error;
             var localData = getLocalAppData();
-            var cloudData = query.data && query.data.data && typeof query.data.data === 'object'
+            var storedCloudData = query.data && query.data.data && typeof query.data.data === 'object'
                 ? query.data.data
                 : {};
+            var cloudData = filterCloudAppData(storedCloudData);
             var merged = mergeAccountData(localData, cloudData);
             var needsReload = Object.keys(merged).some(function(key) {
                 return key !== '__conflicts' && key.indexOf('lemon_') === 0 && merged[key] !== localData[key];

@@ -38,6 +38,7 @@
 
     var embeddedBrowserTabs = [];
     var activeEmbeddedBrowserTabId = null;
+    window.browserSplitTabId = null;
     var nextEmbeddedBrowserTabId = 1;
     var isElectronBrowser = /\bElectron\//.test(navigator.userAgent);
     var embeddedBrowserBookmarks = readStorage('lemon_browser_bookmarks', []);
@@ -80,10 +81,13 @@
     function renderEmbeddedBrowserTabs() {
         var list = document.getElementById('browserTabList');
         list.replaceChildren();
-        embeddedBrowserTabs.forEach(function(tab) {
+        embeddedBrowserTabs.slice().sort(function(left, right) {
+            return Number(Boolean(right.pinned)) - Number(Boolean(left.pinned));
+        }).forEach(function(tab) {
             var item = document.createElement('div');
             item.className = 'browser-tab';
             item.classList.toggle('active', tab.id === activeEmbeddedBrowserTabId);
+            item.classList.toggle('is-pinned', Boolean(tab.pinned));
             var button = document.createElement('button');
             button.type = 'button';
             button.className = 'browser-tab-select';
@@ -93,7 +97,7 @@
             button.addEventListener('click', function() { activateEmbeddedBrowserTab(tab.id); });
             var title = document.createElement('span');
             title.className = 'browser-tab-title';
-            title.textContent = (tab.loading ? '◌ ' : '🍋 ') + tab.title;
+            title.textContent = (tab.pinned ? '📌 ' : tab.loading ? '◌ ' : '🍋 ') + tab.title;
             var close = document.createElement('button');
             close.type = 'button';
             close.className = 'browser-tab-close';
@@ -114,7 +118,7 @@
         if (!embeddedBrowserTabs.some(function(tab) { return tab.id === id; })) return;
         activeEmbeddedBrowserTabId = id;
         embeddedBrowserTabs.forEach(function(tab) {
-            tab.webview.hidden = tab.id !== id;
+            tab.webview.hidden = tab.id !== id && tab.id !== window.browserSplitTabId;
         });
         if (typeof window.refreshBrowserExtensionActions === 'function') {
             window.refreshBrowserExtensionActions();
@@ -602,14 +606,21 @@
         if (typeof closingTab.webview.stop === 'function') closingTab.webview.stop();
         closingTab.webview.remove();
         embeddedBrowserTabs.splice(index, 1);
+        if (window.browserSplitTabId && (
+            closingTab.id === window.browserSplitTabId ||
+            closingTab.id === activeEmbeddedBrowserTabId
+        )) {
+            window.browserSplitTabId = null;
+            document.getElementById('browserCard').classList.remove('is-split-view');
+        }
         if (closingTab.id === activeEmbeddedBrowserTabId) {
-                    if (embeddedBrowserTabs.length) {
-                        var nextTab = embeddedBrowserTabs[Math.max(0, index - 1)];
-                        activateEmbeddedBrowserTab(nextTab.id);
-                    } else {
-                        activeEmbeddedBrowserTabId = null;
-                        createEmbeddedBrowserTab();
-                    }
+            if (embeddedBrowserTabs.length) {
+                var nextTab = embeddedBrowserTabs[Math.max(0, index - 1)];
+                activateEmbeddedBrowserTab(nextTab.id);
+            } else {
+                activeEmbeddedBrowserTabId = null;
+                createEmbeddedBrowserTab();
+            }
         }
         renderEmbeddedBrowserTabs();
     }

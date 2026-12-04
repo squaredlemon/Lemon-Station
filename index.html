@@ -272,6 +272,7 @@
                     <button class="browser-bookmark-button" id="browserBookmarkButton" type="button" onclick="toggleEmbeddedBrowserBookmark()" aria-label="Bookmark this page" title="Bookmark this page" aria-pressed="false">☆</button>
                     <button id="browserHistoryButton" type="button" onclick="openEmbeddedBrowserHistory()" aria-label="Browsing history" title="Browsing history">◷</button>
                     <button class="browser-external-button" id="browserOpenExternalButton" type="button" onclick="openBrowserPageExternally()" aria-label="Open page in a new tab" title="Open page in a new tab" hidden>↗</button>
+                    <button id="browserToolsButton" type="button" onclick="openBrowserTools()" aria-label="Browser tools" title="Browser tools">⋯</button>
                 </div>
                 <nav class="browser-bookmarks" id="browserBookmarks" aria-label="Bookmarks"></nav>
             </header>
@@ -303,6 +304,111 @@
             <div class="browser-history-footer">
                 <span id="browserHistoryCount">0 pages</span>
                 <button class="browser-history-clear" id="browserHistoryClearButton" type="button" onclick="clearEmbeddedBrowserHistory()">Clear history</button>
+            </div>
+        </dialog>
+        <dialog class="browser-tools-dialog" id="browserToolsDialog" aria-labelledby="browserToolsTitle">
+            <div class="browser-history-header">
+                <div>
+                    <p class="browser-history-eyebrow">LEMON BROWSER</p>
+                    <h2 id="browserToolsTitle">Browser tools</h2>
+                </div>
+                <button class="browser-history-close" type="button" onclick="closeBrowserTools()" aria-label="Close browser tools">×</button>
+            </div>
+            <div class="browser-tool-actions">
+                <button type="button" onclick="toggleBrowserVerticalTabs()">Toggle vertical tabs</button>
+                <button type="button" onclick="toggleBrowserSplitView()">Toggle split view</button>
+                <button type="button" onclick="toggleBrowserFocusMode()">Toggle focus mode</button>
+                <button type="button" onclick="toggleBrowserTabPin()">Pin or unpin active tab</button>
+                <button type="button" onclick="openBrowserTabSearch()">Search open tabs</button>
+                <button type="button" onclick="openBrowserFind()">Find in page</button>
+                <button type="button" onclick="openBrowserReader()">Reader mode / reading list</button>
+                <button type="button" onclick="prepareBrowserPageAI('summarize')">Summarize this page with Lemon AI</button>
+                <button type="button" onclick="prepareBrowserPageAI('compare')">Compare two tabs with Lemon AI</button>
+            </div>
+            <section class="browser-tool-section" aria-labelledby="browserGroupTitle">
+                <h3 id="browserGroupTitle">Tab groups</h3>
+                <form class="browser-group-form" id="browserGroupForm">
+                    <label class="sr-only" for="browserGroupName">New tab group name</label>
+                    <input id="browserGroupName" maxlength="40" placeholder="Name this group">
+                    <button type="submit">Save open tabs</button>
+                </form>
+                <div class="browser-group-actions">
+                    <label class="sr-only" for="browserSavedGroups">Saved tab groups</label>
+                    <select id="browserSavedGroups" aria-label="Saved tab groups"></select>
+                    <button type="button" onclick="openSavedBrowserGroup()">Open group</button>
+                    <button type="button" onclick="deleteSavedBrowserGroup()">Delete</button>
+                </div>
+            </section>
+            <section class="browser-tool-section" aria-labelledby="browserPrivacyTitle">
+                <h3 id="browserPrivacyTitle">Privacy</h3>
+                <label class="browser-privacy-toggle"><input id="browserBlockTrackers" type="checkbox"> Block known third-party trackers (desktop app)</label>
+                <button type="button" id="browserClearSiteDataButton" onclick="clearCurrentSiteData()">Clear cookies and site data for this site</button>
+                <label class="browser-privacy-toggle"><input id="browserSyncEnabled" type="checkbox"> Sync bookmarks, tab groups, and search settings with my account</label>
+                <p id="browserPrivacyStatus" role="status" aria-live="polite">Browsing history, recently closed tabs, and reading list stay on this device.</p>
+            </section>
+            <section class="browser-tool-section" aria-labelledby="browserReadingListTitle">
+                <h3 id="browserReadingListTitle">Reading list</h3>
+                <div id="browserReadingList" class="browser-reading-list"></div>
+                <p id="browserReadingListEmpty">Pages you save in Reader mode will appear here.</p>
+            </section>
+            <section class="browser-tool-section" aria-labelledby="browserDownloadsTitle">
+                <h3 id="browserDownloadsTitle">Downloads</h3>
+                <button type="button" id="browserRefreshDownloadsButton">Refresh downloads</button>
+                <div id="browserDownloadsList" class="browser-reading-list"></div>
+                <p id="browserDownloadsEmpty">Downloads started in the desktop app will appear here.</p>
+            </section>
+        </dialog>
+        <dialog class="browser-tab-search-dialog" id="browserTabSearchDialog" aria-labelledby="browserTabSearchTitle">
+            <div class="browser-history-header">
+                <div>
+                    <p class="browser-history-eyebrow">LEMON BROWSER</p>
+                    <h2 id="browserTabSearchTitle">Search open tabs</h2>
+                </div>
+                <button class="browser-history-close" type="button" onclick="closeBrowserTabSearch()" aria-label="Close tab search">×</button>
+            </div>
+            <label class="sr-only" for="browserTabSearchInput">Search open tabs</label>
+            <input id="browserTabSearchInput" class="browser-history-search" type="search" placeholder="Search tab titles and addresses…" autocomplete="off">
+            <div id="browserTabSearchResults" class="browser-history-list"></div>
+            <p id="browserTabSearchEmpty" class="browser-history-empty">Open tabs will appear here.</p>
+        </dialog>
+        <dialog class="browser-find-dialog" id="browserFindDialog" aria-label="Find in page">
+            <form class="browser-find-form" id="browserFindForm">
+                <label class="sr-only" for="browserFindInput">Find in page</label>
+                <input id="browserFindInput" type="search" placeholder="Find in page…" autocomplete="off">
+                <span id="browserFindCount" aria-live="polite"></span>
+                <button type="button" onclick="findInPage(-1)" aria-label="Previous match">↑</button>
+                <button type="button" onclick="findInPage(1)" aria-label="Next match">↓</button>
+                <button type="button" onclick="closeBrowserFind()" aria-label="Close find">×</button>
+            </form>
+        </dialog>
+        <dialog class="browser-reader-dialog" id="browserReaderDialog" aria-labelledby="browserReaderTitle">
+            <div class="browser-history-header">
+                <div>
+                    <p class="browser-history-eyebrow">DISTRACTION-FREE READING</p>
+                    <h2 id="browserReaderTitle">Reader mode</h2>
+                    <a id="browserReaderSource" href="#" target="_blank" rel="noopener noreferrer"></a>
+                </div>
+                <button class="browser-history-close" type="button" onclick="closeBrowserReader()" aria-label="Close reader mode">×</button>
+            </div>
+            <article id="browserReaderContent" class="browser-reader-content"></article>
+            <div class="browser-reader-actions">
+                <button type="button" onclick="saveBrowserReadingItem()">Save to reading list</button>
+                <button type="button" onclick="closeBrowserReader()">Done</button>
+            </div>
+        </dialog>
+        <dialog class="browser-ai-consent-dialog" id="browserAIConsentDialog" aria-labelledby="browserAIConsentTitle">
+            <div class="browser-history-header">
+                <div>
+                    <p class="browser-history-eyebrow">YOUR CONTENT, YOUR CHOICE</p>
+                    <h2 id="browserAIConsentTitle">Share page text with Lemon AI?</h2>
+                </div>
+                <button class="browser-history-close" type="button" onclick="closeBrowserAIConsent()" aria-label="Cancel">×</button>
+            </div>
+            <p id="browserAIConsentDescription">Only the page text shown below will be sent to your configured Lemon AI Worker. No page is sent until you confirm.</p>
+            <pre id="browserAIConsentPreview"></pre>
+            <div class="browser-reader-actions">
+                <button type="button" onclick="confirmBrowserPageAI()">Send selected text to Lemon AI</button>
+                <button type="button" onclick="closeBrowserAIConsent()">Cancel</button>
             </div>
         </dialog>
     </section>
@@ -820,5 +926,6 @@ create policy "Users can update their own Lemon Station data"
     <script src="src/js/extensions.js"></script>
     <script src="src/js/command-palette.js"></script>
     <script src="src/js/ai-assistant.js"></script>
+    <script src="src/js/browser-tools.js"></script>
 </body>
 </html>
